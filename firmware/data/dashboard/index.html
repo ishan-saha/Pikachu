@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pikachu</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="login" hidden>
+  <form id="loginForm">
+    <h1>Pikachu</h1>
+    <label>Dashboard password <input id="password" type="password" autocomplete="current-password" required></label>
+    <button>Sign in</button>
+    <p id="loginError" role="alert"></p>
+    <p class="hint">Forgotten it? Hold the touch pad for 2 seconds, then choose New password. It appears on the display.</p>
+  </form>
+</main>
+<div id="app" hidden>
+  <header>
+    <div class="screen" aria-live="polite"><span id="face" aria-hidden="true"></span><span id="clock">--:--</span><span id="moodText"></span></div>
+    <nav id="nav" aria-label="Sections"></nav>
+  </header>
+  <main id="view" tabindex="-1"></main>
+  <footer>This product uses the NVD API but is not endorsed or certified by the NVD. <button id="logout" class="link">Sign out</button></footer>
+</div>
+<p id="toast" role="status"></p>
+<script src="app.js"></script>
+</body>
+</html>
