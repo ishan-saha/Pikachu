@@ -25,6 +25,12 @@ Both uploads are needed. Setup works without the second one, but the dashboard d
 
 Run the logic tests on your computer with `pio test -e native`.
 
+## Prebuilt firmware
+
+Each [release](https://github.com/ishan-saha/Pikachu/releases) has ready-to-flash files and the commands to install them, so you do not need PlatformIO.
+
+To publish a new one, change `FIRMWARE_VERSION` in `firmware/include/HardwareConfig.h`, commit, then push a matching tag such as `v1.0.1`. GitHub Actions builds the files and creates the release.
+
 ## First start
 
 1. The display shows the network `PIKACHU-SETUP` and a password that is unique to your device.

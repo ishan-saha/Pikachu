@@ -1,0 +1,68 @@
+# Push a tag such as v1.0.0 to build the firmware and publish it as a GitHub release.
+name: Release firmware
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firmware
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools
+        run: pip install platformio "esptool>=4.7,<5"
+
+      - name: Check that the tag matches the firmware version
+        run: |
+          version=$(sed -n 's/^#define FIRMWARE_VERSION "\(.*\)"/\1/p' include/HardwareConfig.h)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match FIRMWARE_VERSION $version"
+            exit 1
+          fi
+
+      - name: Logic tests
+        run: pio test -e native
+      - name: Build firmware
+        run: pio run -e xiao_esp32c3
+      - name: Build dashboard image
+        run: pio run -e xiao_esp32c3 -t buildfs
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          b=.pio/build/xiao_esp32c3
+          n="pikachu-$GITHUB_REF_NAME"
+          # Offsets come from the ESP32-C3 boot layout and partitions.csv.
+          python -m esptool --chip esp32c3 merge_bin -o "dist/$n-full.bin" \
+            0x0 $b/bootloader.bin 0x8000 $b/partitions.bin 0x10000 $b/firmware.bin 0x200000 $b/littlefs.bin
+          cp $b/firmware.bin "dist/$n-firmware.bin"
+          cp $b/littlefs.bin "dist/$n-dashboard.bin"
+          (cd dist && sha256sum *.bin > SHA256SUMS.txt)
+          cat > notes.md <<EOF
+          Firmware for the Seeed Studio XIAO ESP32-C3. Not yet tested on hardware: read documentation/Hardware.md before connecting a battery.
+
+          **First install** (erases saved settings):
+
+              pip install "esptool<5"
+              esptool.py --chip esp32c3 write_flash 0x0 $n-full.bin
+
+          **Update** (keeps settings; the dashboard image resets reminders and history):
+
+              esptool.py --chip esp32c3 write_flash 0x10000 $n-firmware.bin
+              esptool.py --chip esp32c3 write_flash 0x200000 $n-dashboard.bin
+          EOF
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Pikachu $GITHUB_REF_NAME" --notes-file notes.md
